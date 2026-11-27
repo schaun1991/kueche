@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Küche</title>
+<style>
+:root{--g:#2f6b4f;--bg:#f6f4ef;--card:#fff;--tx:#222;--mu:#777;--warn:#e8a317;--bad:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:18px/1.35 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--g);padding:10px;display:flex;gap:8px}
+#q{flex:1;font-size:20px;padding:12px 14px;border:0;border-radius:12px}
+#gear{background:none;border:0;font-size:26px;color:#fff;padding:0 6px}
+main{padding:12px}
+h2{margin:6px 0 12px;font-size:22px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.card h3{margin:0 0 8px;font-size:18px}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+.row:last-child{border-bottom:0}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.loc,.mhd,.note{font-size:14px;color:var(--mu);margin-right:8px}
+.mhd.warn{color:var(--warn);font-weight:600}.mhd.bad{color:var(--bad);font-weight:600}
+.ctr{display:flex;align-items:center;gap:6px}
+.b{min-width:46px;height:46px;border-radius:12px;border:0;background:#e9efe9;font-size:24px;color:var(--g)}
+.b.sm{min-width:40px;height:40px;font-size:18px}
+.qty{min-width:30px;text-align:center;font-size:20px;font-weight:600}
+.btn{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:18px;font-weight:600;text-align:center;text-decoration:none}
+.btn.sec{background:#e9efe9;color:var(--g)}.btn.red{background:#f5e1de;color:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border-radius:14px;padding:14px;text-align:center;box-shadow:0 1px 3px #0001}
+.tile .n{font-size:28px;font-weight:700;color:var(--g)}
+.big{font-size:22px;text-align:center;padding:20px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0;font-size:24px;line-height:1.1}
+nav button small{display:block;font-size:11px;color:var(--mu)}
+nav button.on{background:#e9efe9}
+textarea,input[type=text],input[type=number],input[type=date],select{width:100%;font-size:18px;padding:10px;border:1px solid #ccc;border-radius:10px;background:#fff}
+textarea{min-height:140px}
+.locs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.locs button{padding:14px 6px;border:2px solid #ddd;border-radius:12px;background:#fff;font-size:17px}
+.locs button.on{border-color:var(--g);background:#e9efe9;font-weight:600}
+.prow{border-bottom:1px solid #eee;padding:10px 0}
+.prow .l1{display:flex;gap:6px;align-items:center}
+.prow .l1 input[type=text]{flex:1}
+.prow .l2{display:flex;gap:6px;margin-top:6px}
+.prow .l2>*{flex:1}
+.prow.off{opacity:.4}
+.dup{color:var(--warn);font-size:14px;font-weight:600}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.tg input{width:28px;height:28px}
+.sheet{position:fixed;inset:0;z-index:20}.hidden{display:none}
+.sheet-bg{position:absolute;inset:0;background:#0006}
+.sheet-box{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:16px;max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;font-size:16px;opacity:0;transition:.3s;pointer-events:none;z-index:30}
+#toast.show{opacity:1}
+label.f{display:block;margin:10px 0 4px;font-size:15px;color:var(--mu)}
+</style>
+</head>
+<body>
+<header><input id="q" type="search" placeholder="🔍 Haben wir noch …?" autocomplete="off"><button id="gear" aria-label="Einstellungen">⚙️</button></header>
+<main id="main"></main>
+<nav id="nav">
+<button data-v="start">🏠<small>Start</small></button>
+<button data-v="kuehl">🧊<small>Kühl</small></button>
+<button data-v="gefrier">❄️<small>Gefrier</small></button>
+<button data-v="tee">🫖<small>Tee</small></button>
+<button data-v="vorrat">🥫<small>Vorrat</small></button>
+<button data-v="import">🧾<small>Einkauf</small></button>
+</nav>
+<div id="sheet" class="sheet hidden"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet-box" id="sheetBox"></div></div>
+<div id="toast"></div>
+<script>
+const VERSION='0.2';
+const LOCS={kuehl:{n:'Kühlschrank',i:'🧊'},gefrier:{n:'Gefrierfach',i:'❄️'},tee:{n:'Tee',i:'🫖'},vorrat:{n:'Vorrat',i:'🥫'}};
+const FEAT={mhd:'Haltbarkeit (MHD)',warn:'Ablauf-Warnung',list:'Einkaufsliste',dup:'Doppelkauf-Warnung',waste:'Gegessen / Weggeworfen fragen',cost:'Kosten erfassen',recipe:'Rezeptideen',min:'Mindestbestand',cat:'Kategorien im Vorrat'};
+const CATS=[['Nudeln & Reis',/nudel|spaghetti|penne|fusilli|reis|lasagne|couscous|tortellini/],['Konserven',/dose|konserv|passiert|tomaten|bohnen|mais|thunfisch|erbsen|linsen|kichererbs|ravioli/],['Backen',/mehl|zucker|backpulver|hefe|vanill|puderzucker|stärke/],['Frühstück & Kaffee',/müsli|marmelade|konfitüre|honig|nutella|cornflakes|kaffee|kakao|haferflocken|zwieback/],['Getränke',/wasser|saft|cola|bier|wein|limo|sprudel|schorle|sekt|eistee/],['Snacks',/chips|schoko|keks|gummi|nüsse|nuss|kräcker|riegel|salzstangen/],['Gewürze & Öl',/salz|pfeffer|gewürz|öl|essig|brühe|senf|ketchup|mayo|soße|sauce|paprika edels/]];
+function guessCat(n){n=norm(n);for(const[c,re]of CATS)if(re.test(n))return c;return'Sonstiges'}
+const PROMPT=`Du hilfst mir, meine Küchen-App zu füllen. Ich schicke dir Fotos von Kassenbons oder von Lebensmitteln.
+
+Antworte NUR mit einem Codeblock, eine Zeile pro Artikel, in genau diesem Format:
+Name | Menge | Lagerort | MHD | Preis
+
+Regeln:
+- Name: kurz, einheitlich, auf Deutsch. Bon-Abkürzungen ausschreiben, ohne Marke und Größe (z. B. "H-Milch", "Joghurt", "Spaghetti").
+- Menge: Stückzahl (Packungen). Mehrere gleiche Artikel zusammenfassen.
+- Lagerort: genau eines von Kühlschrank, Gefrierfach, Tee, Vorrat. Wähle den üblichen Ort (Getränke, Konserven, Nudeln, Kaffee usw. = Vorrat).
+- MHD: als TT.MM.JJJJ, wenn auf dem Foto lesbar. Bei Frischware ohne lesbares Datum schätzen und ein ~ davor setzen. Bei Haltbarem leer lassen.
+- Preis: Gesamtpreis der Zeile in Euro mit Komma, Rabatte abgezogen. Bei Fotos ohne Bon leer lassen.
+- Weglassen: Pfand, Tüten, Rabattzeilen und alles, was kein Lebensmittel oder Getränk ist (Drogerie, Haushalt).
+Nach dem Codeblock höchstens eine kurze Zeile, falls etwas unleserlich war. Keine weiteren Erklärungen.`;
+const KEY='kueche-v1';
+function def(){return{items:[],log:[],buys:[],shop:[],set:{mhd:false,warn:false,list:false,dup:false,waste:false,cost:false,recipe:false,min:false,cat:false,warnDays:3},lastBackup:0,claudeUrl:''}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items){const x=def();Object.assign(x,d);x.set=Object.assign(def().set,d.set);return x}}catch(e){}return def()}
+let S=load();
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+
+let view='start',importRows=null,importText='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,' ');
+const uid=()=>Math.random().toString(36).slice(2,10);
+function today(){const d=new Date();d.setHours(0,0,0,0);return d}
+function daysTo(iso){return iso?Math.round((new Date(iso+'T00:00:00')-today())/864e5):null}
+function fmtDate(iso){if(!iso)return'';const[y,m,d]=iso.split('-');return d+'.'+m+'.'}
+const money=n=>n.toFixed(2).replace('.',',')+' €';
+const mk=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* ---------- Daten ---------- */
+function findItem(name,loc){const n=norm(name);return S.items.find(i=>norm(i.name)===n&&i.loc===loc)}
+function totalOf(name){const n=norm(name);return S.items.filter(i=>norm(i.name)===n).reduce((a,i)=>a+(i.loc==='tee'?1:i.qty),0)}
+function addItem(name,qty,loc,mhd,est){
+  if(loc==='tee')qty=1;
+  const it=findItem(name,loc);
+  if(it){if(loc!=='tee')it.qty+=qty;if(mhd&&(!it.mhd||mhd<it.mhd)){it.mhd=mhd;it.est=est}}
+  else S.items.push({id:uid(),name:name.trim(),qty,loc,mhd:mhd||'',est:!!est,min:0,cat:guessCat(name)});
+  S.shop=S.shop.filter(s=>norm(s)!==norm(name));
+}
+function change(id,d){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  if(d<0&&S.set.waste){askWaste(it);return}
+  doChange(it,d,'eat');
+}
+function doChange(it,d,type){
+  it.qty+=d;
+  if(d<0)S.log.push({t:Date.now(),type,name:it.name,qty:-d});
+  if(it.qty<=0&&it.min>0&&it.loc!=='tee'){it.qty=0;if(S.set.list&&!S.shop.some(s=>norm(s)===norm(it.name)))S.shop.push(it.name);toast(it.name+' ist alle');}
+  else if(it.qty<=0||(it.loc==='tee'&&d<0)){
+    S.items=S.items.filter(i=>i!==it);
+    if(S.set.list&&!S.shop.some(s=>norm(s)===norm(it.name)))S.shop.push(it.name);
+    toast(it.name+' ist alle'+(S.set.list?' – auf Einkaufsliste':''));
+  }
+  save();closeSheet();render();
+}
+
+/* ---------- Anzeige ---------- */
+function row(it,showLoc){
+  let mh='';
+  if(S.set.mhd&&it.mhd){const dd=daysTo(it.mhd);const cls=S.set.warn&&dd<=S.set.warnDays?(dd<0?'bad':'warn'):'';
+    mh=`<span class="mhd ${cls}">${it.est?'~':''}${fmtDate(it.mhd)}${dd<0?' abgelaufen':dd===0?' heute':''}</span>`}
+  if(S.set.min&&it.min>0)mh+=`<span class="mhd ${it.qty<it.min?'warn':''}">min. ${it.min}</span>`;
+  const ctr=it.loc==='tee'?`<button class="b sm" onclick="change('${it.id}',-1)">✕</button>`
+    :`<button class="b" onclick="change('${it.id}',-1)">−</button><span class="qty">${it.qty}</span><button class="b" onclick="change('${it.id}',1)">+</button>`;
+  return `<div class="row"><div class="nm" onclick="edit('${it.id}')"><b>${esc(it.name)}</b>${showLoc?`<span class="loc">${LOCS[it.loc].i} ${LOCS[it.loc].n}</span>`:''}${mh}</div><div class="ctr">${ctr}</div></div>`;
+}
+const byName=(a,b)=>a.name.localeCompare(b.name,'de');
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const q=$('#q').value.trim();const m=$('#main');
+  if(q){m.innerHTML=renderSearch(q);return}
+  const f={start:renderStart,import:renderImport,set:renderSettings,shop:renderShop,help:renderHelp,all:()=>renderList(null)}[view];
+  m.innerHTML=f?f():renderList(view);
+}
+function renderList(loc){
+  const its=S.items.filter(i=>!loc||i.loc===loc).sort(byName);
+  const title=loc?LOCS[loc].i+' '+LOCS[loc].n:'📋 Alles';
+  let body;
+  if(loc==='vorrat'&&S.set.cat&&its.length){const g={};its.forEach(i=>{const c=i.cat||guessCat(i.name);(g[c]=g[c]||[]).push(i)});
+    body=Object.keys(g).sort((a,b)=>a==='Sonstiges'?1:b==='Sonstiges'?-1:a.localeCompare(b,'de')).map(c=>`<div class="card"><h3>${esc(c)}</h3>${g[c].map(i=>row(i,false)).join('')}</div>`).join('')}
+  else body=`<div class="card">${its.length?its.map(i=>row(i,!loc)).join(''):'<p class="note">Noch nichts eingetragen.</p>'}</div>`;
+  return `<h2>${title} <span class="note">(${its.length})</span></h2>${body}
+  <button class="btn sec" onclick="addSheet('${loc||'vorrat'}')">＋ Artikel von Hand</button>`;
+}
+function renderSearch(q){
+  const n=norm(q);const hits=S.items.filter(i=>norm(i.name).includes(n)).sort(byName);
+  if(!hits.length)return `<div class="card big">❌ <b>Nicht zu Hause</b><br><span class="note">„${esc(q)}“</span></div>
+    ${S.set.list?`<button class="btn" onclick="toShop('${esc(q).replace(/'/g,"\\'")}')">Auf Einkaufsliste</button>`:''}`;
+  return `<div class="card">${hits.map(i=>row(i,true)).join('')}</div>`;
+}
+function renderStart(){
+  let h='';
+  if(!S.items.length)h+=`<div class="card"><h3>👋 Willkommen!</h3>Noch ist alles leer. Tippe unten auf <b>🧾 Einkauf</b>, um deinen ersten Kassenbon einzutragen.<button class="btn sec" onclick="go('help')">❓ So geht's</button></div>`;
+  if(S.set.min){const low=S.items.filter(i=>i.min>0&&i.qty<i.min).sort(byName);
+    if(low.length)h+=`<div class="card"><h3>📉 Wird knapp (${low.length})</h3>${low.map(i=>row(i,true)).join('')}</div>`;}
+  if(S.set.mhd&&S.set.warn){
+    const soon=S.items.filter(i=>i.mhd&&daysTo(i.mhd)<=S.set.warnDays).sort((a,b)=>a.mhd.localeCompare(b.mhd));
+    if(soon.length)h+=`<div class="card"><h3>⚠️ Zuerst verbrauchen (${soon.length})</h3>${soon.map(i=>row(i,true)).join('')}
+      ${S.set.recipe?`<button class="btn sec" onclick="recipe()">🍳 Rezeptidee dazu holen</button>`:''}</div>`;
+  }
+  h+='<div class="grid">'+Object.entries(LOCS).map(([k,l])=>`<div class="tile" onclick="go('${k}')"><div>${l.i} ${l.n}</div><div class="n">${S.items.filter(i=>i.loc===k).length}</div></div>`).join('')+'</div>';
+  if(S.set.list)h+=`<button class="btn sec" onclick="go('shop')">🛒 Einkaufsliste (${S.shop.length})</button>`;
+  if(S.set.waste||S.set.cost){
+    const now=mk(Date.now());let lines='';
+    if(S.set.waste){const w=k=>S.log.filter(l=>l.type==='waste'&&mk(l.t)===k).reduce((a,l)=>a+l.qty,0);
+      lines+=`<div class="row"><div class="nm">🗑️ Weggeworfen</div><b>${w(now)}</b><span class="note">&nbsp;(Vormonat ${w(now-1)})</span></div>`}
+    if(S.set.cost){const c=k=>S.buys.filter(b=>mk(b.t)===k).reduce((a,b)=>a+b.total,0);
+      lines+=`<div class="row"><div class="nm">💶 Lebensmittel</div><b>${money(c(now))}</b><span class="note">&nbsp;(Vormonat ${money(c(now-1))})</span></div>`}
+    h+=`<div class="card"><h3>📉 Diesen Monat</h3>${lines}</div>`;
+  }
+  if(S.items.length&&Date.now()-S.lastBackup>14*864e5)h+=`<div class="card">💾 Letzte Sicherung ist über 2 Wochen her.<button class="btn sec" onclick="backup()">Jetzt sichern</button></div>`;
+  h+=`<button class="btn sec" onclick="go('all')">📋 Alles anzeigen</button><button class="btn sec" onclick="go('help')">❓ So geht's</button>`;
+  return h;
+}
+function renderShop(){
+  return `<h2>🛒 Einkaufsliste</h2><div class="card">${S.shop.length?S.shop.map((s,i)=>`<div class="row"><div class="nm"><b>${esc(s)}</b>${S.set.dup&&totalOf(s)?`<span class="dup">Zu Hause: ${totalOf(s)}</span>`:''}</div><button class="b sm" onclick="S.shop.splice(${i},1);save();render()">✓</button></div>`).join(''):'<p class="note">Leer.</p>'}</div>
+  <input type="text" id="shopIn" placeholder="Hinzufügen …"><button class="btn" onclick="const v=$('#shopIn').value.trim();if(v)toShop(v)">Hinzufügen</button>`;
+}
+function toShop(n){if(!S.shop.some(s=>norm(s)===norm(n)))S.shop.push(n);save();$('#q').value='';toast(n+' auf Einkaufsliste');render()}
+
+/* ---------- Einkauf einfügen ---------- */
+const LOCMAP=[['kühl','kuehl'],['kuehl','kuehl'],['gefrier','gefrier'],['tiefkühl','gefrier'],['tk','gefrier'],['tee','tee'],['vorrat','vorrat'],['schrank','vorrat']];
+function parseLoc(s){s=(s||'').toLowerCase();for(const[k,v]of LOCMAP)if(s.includes(k))return v;return'vorrat'}
+function parseDate(s){
+  s=(s||'').trim();const est=s.startsWith('~');s=s.replace(/^~/,'').trim();
+  const m=s.match(/^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/);if(!m)return{iso:'',est:false};
+  let d=+m[1],mo=+m[2],y=m[3]?+m[3]:null;if(y&&y<100)y+=2000;
+  if(!y){const t=today();y=t.getFullYear();if((t-new Date(y,mo-1,d))/864e5>60)y++}
+  return{iso:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`,est};
+}
+function parsePrice(s){const n=parseFloat((s||'').replace('€','').replace(',','.'));return isNaN(n)?0:n}
+function parseText(t){
+  return t.split('\n').map(l=>l.trim().replace(/^[-*•`\s]+|[`\s]+$/g,'').replace(/^\|/,'').replace(/\|$/,'')).filter(l=>l.includes('|'))
+  .map(l=>{const p=l.split('|').map(x=>x.trim());if(!p[0]||/^name$/i.test(p[0])||/^[-:\s]+$/.test(p[0]))return null;
+    const dt=parseDate(p[3]);return{name:p[0],qty:Math.max(1,parseInt(p[1])||1),loc:parseLoc(p[2]),mhd:dt.iso,est:dt.est,price:parsePrice(p[4]),on:true}})
+  .filter(Boolean);
+}
+function renderImport(){
+  if(!importRows)return `<h2>🧾 Einkauf eintragen</h2>
+  <div class="card"><b>So geht's:</b><br>1. Kassenbon in Claude fotografieren.<br>2. Antwort kopieren.<br>3. Hier einfügen und prüfen.</div>
+  <a class="btn sec" href="${esc(S.claudeUrl||'https://claude.ai/new')}" target="_blank">📷 Claude öffnen</a>
+  <textarea id="imp" placeholder="Antwort von Claude hier einfügen …">${esc(importText)}</textarea>
+  <button class="btn sec" onclick="pasteClip()">📋 Aus Zwischenablage einfügen</button>
+  <button class="btn" onclick="checkImport()">Prüfen ➜</button>`;
+  const sum=importRows.filter(r=>r.on).reduce((a,r)=>a+r.price,0);
+  return `<h2>Vorschau (${importRows.filter(r=>r.on).length})</h2><div class="card">${importRows.map((r,i)=>{
+    const have=S.set.dup?totalOf(r.name):0;
+    return `<div class="prow ${r.on?'':'off'}"><div class="l1"><input type="checkbox" ${r.on?'checked':''} onchange="IR(${i},'on',this.checked)" style="width:26px;height:26px">
+    <input type="text" value="${esc(r.name)}" onchange="IR(${i},'name',this.value)">${r.loc!=='tee'?`<input type="number" value="${r.qty}" min="1" style="width:70px" onchange="IR(${i},'qty',+this.value)">`:''}</div>
+    <div class="l2"><select onchange="IR(${i},'loc',this.value)">${Object.entries(LOCS).map(([k,l])=>`<option value="${k}" ${k===r.loc?'selected':''}>${l.i} ${l.n}</option>`).join('')}</select>
+    ${S.set.mhd&&r.loc!=='tee'?`<input type="date" value="${r.mhd}" onchange="IR(${i},'mhd',this.value);IR(${i},'est',false)">`:''}</div>
+    ${have?`<div class="dup">⚠️ Schon zu Hause: ${have}</div>`:''}${S.set.mhd&&r.est?'<div class="note">~ MHD geschätzt</div>':''}</div>`}).join('')}</div>
+  ${S.set.cost&&sum?`<div class="card">💶 Summe Lebensmittel: <b>${money(sum)}</b></div>`:''}
+  <button class="btn" onclick="commitImport()">✓ Übernehmen</button><button class="btn sec" onclick="importRows=null;render()">Zurück</button>`;
+}
+function IR(i,k,v){importRows[i][k]=v;if(k==='on'||k==='loc')render()}
+async function pasteClip(){try{importText=await navigator.clipboard.readText();render()}catch(e){toast('Bitte lange ins Feld tippen → Einfügen')}}
+function checkImport(){importText=$('#imp').value;importRows=parseText(importText);if(!importRows.length){importRows=null;toast('Keine Artikel erkannt');return}render()}
+function commitImport(){
+  const rows=importRows.filter(r=>r.on&&r.name.trim());let sum=0;
+  rows.forEach(r=>{addItem(r.name,r.qty||1,r.loc,S.set.mhd?r.mhd:'',r.est);sum+=r.price;S.log.push({t:Date.now(),type:'buy',name:r.name,qty:r.qty})});
+  if(sum>0)S.buys.push({t:Date.now(),total:sum});
+  save();importRows=null;importText='';toast(rows.length+' Artikel übernommen');go('start');
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(h){$('#sheetBox').innerHTML=h;$('#sheet').classList.remove('hidden')}
+function closeSheet(){$('#sheet').classList.add('hidden')}
+function locButtons(cur,fn){return '<div class="locs">'+Object.entries(LOCS).map(([k,l])=>`<button class="${k===cur?'on':''}" onclick="${fn}('${k}')">${l.i} ${l.n}</button>`).join('')+'</div>'}
+let editId=null,editLoc=null;
+function edit(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;editId=id;editLoc=it.loc;
+  openSheet(`<h2>${esc(it.name)}</h2>
+  <label class="f">Name</label><input type="text" id="eName" value="${esc(it.name)}">
+  ${it.loc!=='tee'?`<label class="f">Menge</label><input type="number" id="eQty" value="${it.qty}" min="1">`:''}
+  <label class="f">Lagerort</label><div id="eLocs">${locButtons(editLoc,'setEditLoc')}</div>
+  ${S.set.mhd?`<label class="f">Haltbar bis${it.est?' (geschätzt)':''}</label><input type="date" id="eMhd" value="${it.mhd}">`:''}
+  ${S.set.min&&it.loc!=='tee'?`<label class="f">Mindestbestand (0 = aus)</label><input type="number" id="eMin" value="${it.min||0}" min="0">`:''}
+  ${S.set.cat?`<label class="f">Kategorie (Vorrat)</label><select id="eCat">${[...CATS.map(c=>c[0]),'Sonstiges'].map(c=>`<option ${c===(it.cat||guessCat(it.name))?'selected':''}>${c}</option>`).join('')}</select>`:''}
+  <button class="btn" onclick="saveEdit()">Speichern</button>
+  <button class="btn red" onclick="delItem()">Löschen</button><button class="btn sec" onclick="closeSheet()">Abbrechen</button>`);
+}
+function setEditLoc(k){editLoc=k;$('#eLocs').innerHTML=locButtons(k,'setEditLoc')}
+function saveEdit(){
+  const it=S.items.find(i=>i.id===editId);if(!it)return;
+  const name=$('#eName').value.trim()||it.name;const qty=$('#eQty')?Math.max(1,+$('#eQty').value||1):1;
+  const mhdEl=$('#eMhd');if(mhdEl&&mhdEl.value!==it.mhd){it.mhd=mhdEl.value;it.est=false}
+  if($('#eMin'))it.min=Math.max(0,+$('#eMin').value||0);
+  if($('#eCat'))it.cat=$('#eCat').value;
+  it.qty=editLoc==='tee'?1:qty;
+  const other=S.items.find(i=>i!==it&&norm(i.name)===norm(name)&&i.loc===editLoc);
+  if(other){if(editLoc!=='tee')other.qty+=it.qty;if(it.mhd&&(!other.mhd||it.mhd<other.mhd)){other.mhd=it.mhd;other.est=it.est}other.min=Math.max(other.min||0,it.min||0);S.items=S.items.filter(i=>i!==it)}
+  else{it.name=name;it.loc=editLoc}
+  save();closeSheet();render();
+}
+function delItem(){S.items=S.items.filter(i=>i.id!==editId);save();closeSheet();render()}
+function askWaste(it){
+  openSheet(`<h2>${esc(it.name)}</h2><p>Was ist damit passiert?</p>
+  <button class="btn" onclick="doChange(S.items.find(i=>i.id==='${it.id}'),-1,'eat')">😋 Gegessen</button>
+  <button class="btn red" onclick="doChange(S.items.find(i=>i.id==='${it.id}'),-1,'waste')">🗑️ Weggeworfen</button>
+  <button class="btn sec" onclick="closeSheet()">Abbrechen</button>`);
+}
+let addLoc='vorrat';
+function addSheet(loc){addLoc=loc;
+  openSheet(`<h2>＋ Artikel</h2><label class="f">Name</label><input type="text" id="aName">
+  <label class="f">Menge</label><input type="number" id="aQty" value="1" min="1">
+  <label class="f">Lagerort</label><div id="aLocs">${locButtons(addLoc,'setAddLoc')}</div>
+  ${S.set.mhd?'<label class="f">Haltbar bis</label><input type="date" id="aMhd">':''}
+  <button class="btn" onclick="saveAdd()">Hinzufügen</button><button class="btn sec" onclick="closeSheet()">Abbrechen</button>`);
+  setTimeout(()=>$('#aName').focus(),100);
+}
+function setAddLoc(k){addLoc=k;$('#aLocs').innerHTML=locButtons(k,'setAddLoc')}
+function saveAdd(){const n=$('#aName').value.trim();if(!n)return;
+  if(S.set.dup&&totalOf(n)&&!confirm(n+': schon '+totalOf(n)+' zu Hause. Trotzdem hinzufügen?'))return;
+  addItem(n,Math.max(1,+$('#aQty').value||1),addLoc,$('#aMhd')?$('#aMhd').value:'',false);save();closeSheet();render()}
+
+/* ---------- Einstellungen ---------- */
+function renderSettings(){
+  const all=Object.keys(FEAT).every(k=>S.set[k]);
+  return `<h2>⚙️ Einstellungen</h2>
+  <div class="grid"><button class="btn ${all?'sec':''}" onclick="setAll(false)">Einfach</button><button class="btn ${all?'':'sec'}" onclick="setAll(true)">Komplett</button></div>
+  <div class="card">${Object.entries(FEAT).map(([k,n])=>`<label class="tg"><span>${n}</span><input type="checkbox" ${S.set[k]?'checked':''} onchange="S.set.${k}=this.checked;save();render()"></label>`).join('')}
+  ${S.set.warn?`<label class="tg"><span>Warnen ab Tagen vorher</span><input type="number" value="${S.set.warnDays}" min="0" style="width:70px" onchange="S.set.warnDays=+this.value;save()"></label>`:''}</div>
+  <div class="card"><h3>💾 Sicherung</h3><span class="note">Letzte: ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString('de-DE'):'noch nie'}</span>
+  <button class="btn" onclick="backup()">Sicherung erstellen</button>
+  <button class="btn sec" onclick="$('#rf').click()">Sicherung wiederherstellen</button><input type="file" id="rf" accept=".json,application/json" style="display:none" onchange="restore(this)"></div>
+  <div class="card"><h3>🤖 Claude einrichten</h3><span class="note">1. In Claude ein Projekt „Küche“ anlegen. 2. Diesen Text als Projekt-Anweisung einfügen.</span>
+  <button class="btn sec" onclick="copyText(PROMPT,'Anweisung kopiert')">Anweisung kopieren</button>
+  <label class="f">3. Link zum Claude-Projekt (für den Button „Claude öffnen“)</label><input type="text" value="${esc(S.claudeUrl)}" placeholder="https://claude.ai/project/…" onchange="S.claudeUrl=this.value.trim();save()"></div>
+  <p class="note">Version ${VERSION} · ${S.items.length} Artikel</p>`;
+}
+function renderHelp(){return `<h2>❓ So geht's</h2>
+<div class="card"><h3>🧾 Nach dem Einkauf</h3>1. Auf <b>🧾 Einkauf</b> tippen, dann <b>📷 Claude öffnen</b>.<br>2. In Claude den <b>Kassenbon fotografieren</b> und abschicken.<br>3. Bei der Antwort auf <b>Kopieren</b> tippen.<br>4. Zurück in die Küche-App: <b>📋 Aus Zwischenablage einfügen</b>, dann <b>Prüfen</b>.<br>5. Kurz durchsehen, falscher Ort? Einfach ändern. Dann <b>✓ Übernehmen</b>.</div>
+<div class="card"><h3>➖ Etwas verbraucht</h3>In der Liste auf <b>−</b> tippen. Bei 0 verschwindet der Artikel.</div>
+<div class="card"><h3>🔍 Im Laden: Haben wir noch …?</h3>Oben ins Suchfeld tippen, z. B. „Reis“. Steht dort <b>Nicht zu Hause</b>, brauchst du es.</div>
+<div class="card"><h3>✏️ Etwas stimmt nicht</h3>Auf den Namen tippen: Name, Menge und Lagerort ändern oder löschen.</div>
+<div class="card"><h3>💾 Sicherung</h3>Ab und zu unter ⚙️ <b>Sicherung erstellen</b> und z. B. per WhatsApp an Thomas schicken.</div>
+<div class="card"><h3>🍃 Ohne Kassenbon</h3>Geht auch: einfach die Lebensmittel fotografieren, z. B. vom Wochenmarkt.</div>`}
+function setAll(v){Object.keys(FEAT).forEach(k=>S.set[k]=v);save();render()}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){prompt('Kopieren:',t)}}
+async function backup(){
+  const name='kueche-sicherung-'+new Date().toISOString().slice(0,10)+'.json';
+  S.lastBackup=Date.now();save();
+  const file=new File([JSON.stringify(S)],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Küche Sicherung'});render();return}catch(e){if(e.name==='AbortError'){render();return}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();toast('Sicherung gespeichert');render();
+}
+function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.items)throw 0;if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?'))return;
+    localStorage.setItem(KEY,JSON.stringify(d));S=load();toast('Wiederhergestellt');go('start')}catch(e){toast('Datei ungültig')}};r.readAsText(f)}
+function recipe(){const soon=S.items.filter(i=>i.mhd&&daysTo(i.mhd)<=S.set.warnDays).map(i=>i.name);
+  copyText('Was kann ich heute Einfaches kochen? Diese Sachen müssen bald weg: '+soon.join(', ')+'. Bitte 2–3 kurze Vorschläge.','Kopiert – jetzt in Claude einfügen');
+  setTimeout(()=>window.open(S.claudeUrl||'https://claude.ai/new','_blank'),600)}
+
+/* ---------- Navigation ---------- */
+function go(v){view=v;$('#q').value='';window.scrollTo(0,0);render()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('#gear').onclick=()=>go('set');
+$('#q').oninput=render;
+const p=new URLSearchParams(location.search).get('v');
+if(p==='shop')view='shop';
+render();
+if(p==='search')setTimeout(()=>$('#q').focus(),200);
+</script>
+</body>
+</html>
